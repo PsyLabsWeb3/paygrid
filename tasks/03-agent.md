@@ -121,7 +121,9 @@ Construir un runtime de agente que:
 - [x] Mainnet USDC/USDT/wMXN CLI and MCP canaries with recorded receipts, transfers and shared-budget accounting.
 - [x] USDC/USDT client-interruption recovery with the original operation and no second transfer.
 - [x] VPS concurrent replay audit: nine clients recover the original receipts with unchanged balances and ledger.
-- [ ] Worker deployment audit and remaining first-operation/restart recovery validation.
+- [x] Worker deployment configuration audit passed on the VPS, with no payer key in the worker.
+- [x] Fresh USDC operation raced by three API and three MCP clients: one operation, one transfer and no retained reservation.
+- [ ] Pending-operation recovery after backend/worker restart.
 - [ ] Real Sepolia USDC canary (operator prioritized mainnet).
 
 See docs/x402.md. Unit/fork checks do not imply mainnet readiness.
