@@ -4,6 +4,7 @@ import { Hono } from "hono";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { verifyTypedData } from "viem";
 import { authorizationTypes } from "@x402/evm";
+import { BUILDER_CODE, declareBuilderCodeExtension } from "@x402/extensions/builder-code";
 import {
   encodePaymentRequiredHeader,
   encodePaymentSignatureHeader,
@@ -661,4 +662,83 @@ test("seller canary payer policy validates operator addresses", () => {
       .sellerAllowedPayers,
     [payer, payTo],
   );
+});
+
+
+function attributionProtocol() {
+  const s = setup();
+  const cfg = { ...s.cfg, attributionCode: "celo_ae5b04e775d0" };
+  const protocol = new CeloProtocol(cfg);
+  protocol.balance = async () => 100000000n;
+  protocol.facilitator.getSupported = async () => ({
+    kinds: [{ x402Version: 2, network: cfg.network, scheme: "exact", extra: { supportedAssets: cfg.assets.map(a => ({ asset: a.address })) } }],
+    extensions: ["payment-identifier", "eip2612GasSponsoring"],
+    signers: {},
+  });
+  return { ...s, cfg, protocol };
+}
+
+test("x402 advertises the configured app code and preserves it when adding buyer attribution", async () => {
+  const { protocol, cfg } = attributionProtocol();
+  const required = await protocol.requirements();
+  const declared = required.extensions?.[BUILDER_CODE] as { info: { a: string } };
+  assert.equal(declared.info.a, cfg.attributionCode);
+  const payload = await protocol.sign(required, required.accepts[0]);
+  const echoed = payload.extensions?.[BUILDER_CODE] as { info: { a: string; s: string[] } };
+  assert.equal(echoed.info.a, cfg.attributionCode);
+  assert.deepEqual(echoed.info.s, [cfg.attributionCode]);
+  const auth = payload.payload.authorization as Record<string, string>;
+  assert.equal(auth.to.toLowerCase(), payTo.toLowerCase());
+  assert.equal(auth.value, required.accepts[0].amount);
+  let forwarded = 0;
+  protocol.facilitator.verify = async () => { forwarded++; return { isValid: true, payer }; };
+  await protocol.verify(payload, required.accepts[0]);
+  assert.equal(forwarded, 1);
+});
+
+test("x402 buyer attribution preserves an external merchant's app code and service codes", async () => {
+  const { protocol, cfg } = attributionProtocol();
+  const required = await protocol.requirements();
+  required.extensions = { ...required.extensions, [BUILDER_CODE]: declareBuilderCodeExtension("external_app", ["external_service"]) };
+  const payload = await protocol.sign(required, required.accepts[0]);
+  const echoed = payload.extensions?.[BUILDER_CODE] as { info: { a: string; s: string[] } };
+  assert.equal(echoed.info.a, "external_app");
+  assert.deepEqual(echoed.info.s, [cfg.attributionCode, "external_service"]);
+});
+
+test("x402 rejects a forged app attribution before contacting the facilitator", async () => {
+  const { protocol } = attributionProtocol();
+  const required = await protocol.requirements();
+  const payload = await protocol.sign(required, required.accepts[0]);
+  let forwarded = 0;
+  protocol.facilitator.verify = async () => { forwarded++; return { isValid: true, payer }; };
+  const forged = { ...payload, extensions: { ...payload.extensions, [BUILDER_CODE]: { info: { a: "another_project" } } } };
+  await assert.rejects(() => protocol.verify(forged, required.accepts[0]), /attribution differs/);
+  assert.equal(forwarded, 0);
+});
+
+test("x402 attribution configuration does not retrofit previously issued untagged authorizations", async () => {
+  const s = setup();
+  const payload = await s.protocol.sign(s.required, s.required.accepts[0]);
+  const original = digest(payload);
+  const { protocol } = attributionProtocol();
+  protocol.facilitator.verify = async () => ({ isValid: true, payer });
+  protocol.facilitator.settle = async received => {
+    assert.equal(received.extensions?.[BUILDER_CODE], undefined);
+    assert.equal(digest(received), original);
+    return s.receipt;
+  };
+  await protocol.verify(payload, s.required.accepts[0]);
+  await protocol.settle(payload, s.required.accepts[0]);
+  assert.equal(digest(payload), original);
+});
+
+test("preflight distinguishes configured attribution from actual facilitator support", async () => {
+  const { protocol, cfg } = attributionProtocol();
+  Object.assign(protocol.rpc, {
+    getChainId: async () => 42220,
+    readContract: async ({ address }: { address: string }) => cfg.assets.find(a => a.address.toLowerCase() === address.toLowerCase())!.decimals,
+  });
+  const report = await protocol.preflight();
+  assert.deepEqual(report.attribution, { code: cfg.attributionCode, facilitatorAdvertised: false });
 });

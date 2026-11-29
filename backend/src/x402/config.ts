@@ -66,6 +66,7 @@ export type Config = {
   payerKey?: `0x${string}`;
   payerAddress?: Address;
   apiKey?: string;
+  attributionCode?: string;
   executorKey?: string;
   encryptionKey?: string;
   facilitatorUrl: string;
@@ -205,6 +206,7 @@ export function config(env: Env): Config {
     payerKey: key,
     payerAddress: account?.address ?? env.X402_PAYER_ADDRESS,
     apiKey: env.X402_API_KEY,
+    attributionCode: env.CELO_ATTRIBUTION_CODE,
     executorKey: env.X402_EXECUTOR_API_KEY,
     encryptionKey: env.X402_ENCRYPTION_KEY,
     facilitatorUrl:

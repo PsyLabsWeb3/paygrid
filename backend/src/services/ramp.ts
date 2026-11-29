@@ -6,6 +6,7 @@ import type { Env } from "../config/env.js";
 import { getSupabase, type OnrampSessionRow, type PaymentLinkRow } from "../db/supabase.js";
 import { paygridRouterAbiConst } from "../lib/chain.js";
 import { ApiError } from "../lib/errors.js";
+import { withServerAttribution } from "../lib/attribution.js";
 import {
   formatHumanAmount,
   getTokenAddress,
@@ -230,7 +231,7 @@ async function settleRampPaymentOnChain(
     account: walletClient.account,
   });
 
-  const txHash = await walletClient.writeContract(request);
+  const txHash = await walletClient.writeContract({ ...request, dataSuffix: withServerAttribution(env, "0x") });
   await publicClient.waitForTransactionReceipt({ hash: txHash });
 
   const feeBps = await publicClient.readContract({

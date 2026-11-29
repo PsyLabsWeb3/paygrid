@@ -215,7 +215,7 @@ NEXT_PUBLIC_PAYGRID_GIFT_VAULT_ADDRESS=0x...
 NEXT_PUBLIC_PAYGRID_GIFT_ROUTER_ADDRESS=0x...
 NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID=...
 NEXT_PUBLIC_MINIPAY_DEEPLINK_ENABLED=false
-NEXT_PUBLIC_CELO_ATTRIBUTION_CODE=...
+NEXT_PUBLIC_CELO_ATTRIBUTION_CODE=celo_ae5b04e775d0
 NEXT_PUBLIC_USDC_ADDRESS=0xcebA9300f2b948710d2653dD7B07f33A8B32118C
 ```
 
@@ -359,3 +359,20 @@ Mainnet payment:
 ## x402 deployment
 
 Follow [x402 operations](x402.md). Apply the new migration before enabling seller/payer flags. Deploy backend, mcp-http and x402-worker; only backend receives the dedicated payer key. Keep the worker active during rollback. Real Sepolia and mainnet canaries are mandatory before announcing production readiness.
+
+
+## Hackathon attribution configuration
+
+Use the operator-assigned `celo_ae5b04e775d0` as `CELO_ATTRIBUTION_CODE` in the backend
+runtime environment and as `NEXT_PUBLIC_CELO_ATTRIBUTION_CODE` in the web/MiniPay
+build environment. Recreate backend and x402-worker after updating their image
+or runtime environment; rebuild/redeploy the frontend after changing its public
+build variable. MCP and CLI use the central backend executor and need no separate
+payment-signing or attribution credential. The code is public, not a secret.
+
+Do not overwrite an entire environment file or copy private keys into the frontend.
+Preserve the evidence volumes, encryption key and existing operations. The assigned
+code differs from the current repository-derived code, so its registered-project
+association is awaiting operator clarification. Follow [x402 attribution](x402.md#celo-hackathon-attribution)
+for the documented hosted-facilitator limitation: the prepared x402 extension does
+not yet create an on-chain attribution tag on Celo's hosted settlement service.

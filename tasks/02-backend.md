@@ -134,3 +134,16 @@ See docs/x402.md. Enable only after migration, read-only preflight and real netw
 - [x] Recuperación USDT observada tras reiniciar backend/worker: mismo hash, una transferencia, autorización/cifrado sin cambios durante el seguimiento y reserva liberada.
 - [x] Informe final del driver recibido: misma operación/hash, autorización y cifrado iguales al artefacto original, sin reserva retenida.
 - [ ] USDC real en Sepolia, diferido por la decisión del operador de priorizar mainnet.
+
+
+## Celo attribution — 2026-11-28
+
+- [x] Prepare operator-supplied `celo_ae5b04e775d0` in backend and web/MiniPay environment examples.
+- [x] Add assigned-code suffixes to Ramp/Fonbnk router writes; existing link/gift/treasury paths already use the helper.
+- [x] Prepare official x402 builder-code seller/buyer extensions, preserve external app attribution and reject forged app echoes.
+- [x] Keep issued authorizations unchanged and report facilitator support separately in preflight.
+- [x] Read-only chain audit: none of the eight previous x402 canaries contains an ERC-8021 marker.
+- [ ] Confirm the hackathon-registered repository for the supplied code (current repository derives a different code).
+- [ ] Apply assigned code to production runtime/build environments and deploy the prepared integration.
+- [ ] Verify a tagged transaction from a legitimate direct-payment flow after deployment; no new payment has been submitted for this change.
+- [ ] Hosted x402 on-chain tags depend on facilitator support; preparation is not proof of on-chain attribution.

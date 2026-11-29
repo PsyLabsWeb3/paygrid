@@ -15,6 +15,12 @@ import {
   paymentIdentifierResourceServerExtension,
 } from "@x402/extensions/payment-identifier";
 import {
+  BUILDER_CODE,
+  BuilderCodeClientExtension,
+  builderCodeResourceServerExtension,
+  declareBuilderCodeExtension,
+} from "@x402/extensions/builder-code";
+import {
   createPublicClient,
   decodeEventLog,
   decodeFunctionData,
@@ -49,8 +55,15 @@ export class CeloProtocol implements Protocol {
   readonly rpc;
   readonly facilitator;
   private server;
+  private readonly extensions: Record<string, unknown>;
   private init?: Promise<void>;
   constructor(private cfg: Config) {
+    this.extensions = {
+      ...declaredExtensions,
+      ...(cfg.attributionCode
+        ? { [BUILDER_CODE]: declareBuilderCodeExtension(cfg.attributionCode) }
+        : {}),
+    };
     this.rpc = createPublicClient({
       transport: http(cfg.rpcUrl, { timeout: 20_000, retryCount: 1 }),
     });
@@ -66,7 +79,8 @@ export class CeloProtocol implements Protocol {
     });
     this.server = new x402ResourceServer(this.facilitator)
       .register(cfg.network, new ExactServer())
-      .registerExtension(paymentIdentifierResourceServerExtension);
+      .registerExtension(paymentIdentifierResourceServerExtension)
+      .registerExtension(builderCodeResourceServerExtension);
   }
   private async initialize() {
     if (!this.init)
@@ -120,6 +134,10 @@ export class CeloProtocol implements Protocol {
       network: this.cfg.network,
       facilitator: this.cfg.facilitatorUrl,
       assets: this.cfg.assets.map((a) => a.token),
+      attribution: {
+        code: this.cfg.attributionCode ?? null,
+        facilitatorAdvertised: supported.extensions.includes(BUILDER_CODE),
+      },
     };
   }
   async requirements(): Promise<PaymentRequired> {
@@ -160,7 +178,7 @@ export class CeloProtocol implements Protocol {
         mimeType: "application/json",
       },
       undefined,
-      declaredExtensions,
+      this.extensions,
     );
   }
   async balance(asset: string) {
@@ -283,6 +301,10 @@ export class CeloProtocol implements Protocol {
       },
     };
     const client = new x402Client();
+    if (this.cfg.attributionCode)
+      client.registerExtension(
+        new BuilderCodeClientExtension(this.cfg.attributionCode),
+      );
     client.setSpendControls({
       allowedAssets: [
         {
@@ -306,6 +328,26 @@ export class CeloProtocol implements Protocol {
     return payload;
   }
   async verify(payload: PaymentPayload, requirement: PaymentRequirements) {
+    // Preserve the server's app-code authority before calling the facilitator.
+    // Omitted attribution stays compatible with older clients and authorizations.
+    const attribution = payload.extensions?.[BUILDER_CODE];
+    if (attribution) {
+      const validation = this.server.validateExtensions(
+        {
+          x402Version: 2,
+          resource: { url: this.cfg.publicApiUrl + "/api/x402/data" },
+          accepts: [requirement],
+          extensions: this.extensions,
+        },
+        { ...payload, extensions: { [BUILDER_CODE]: attribution } },
+      );
+      if (!validation.valid)
+        throw new X402Error(
+          402,
+          "INVALID_PAYMENT",
+          "Builder-code attribution differs from the server declaration",
+        );
+    }
     // Call the facilitator explicitly as upfront flows skip the SDK's optional verify phase.
     const verified = await this.facilitator.verify(payload, requirement);
     if (!verified.isValid)
@@ -320,7 +362,7 @@ export class CeloProtocol implements Protocol {
     return this.server.settlePayment(
       payload,
       requirement,
-      declaredExtensions,
+      this.extensions,
       undefined,
       undefined,
       "before-handler",

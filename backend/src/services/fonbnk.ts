@@ -12,6 +12,7 @@ import { celoSepolia } from "viem/chains";
 import type { Env } from "../config/env.js";
 import { getSupabase, type OnrampSessionRow, type PaymentLinkRow } from "../db/supabase.js";
 import { ApiError } from "../lib/errors.js";
+import { withServerAttribution } from "../lib/attribution.js";
 import { paygridRouterAbiConst } from "../lib/chain.js";
 import { formatHumanAmount, getTokenAddress, parseHumanAmount, type Stablecoin } from "../lib/tokens.js";
 import { ONRAMP_PROVIDERS } from "./onramp/providers.js";
@@ -613,7 +614,7 @@ async function settlePaymentOnChain(
     account: walletClient.account,
   });
 
-  const txHash = await walletClient.writeContract(request);
+  const txHash = await walletClient.writeContract({ ...request, dataSuffix: withServerAttribution(env, "0x") });
   await publicClient.waitForTransactionReceipt({ hash: txHash });
 
   const feeBps = await publicClient.readContract({
