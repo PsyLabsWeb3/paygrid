@@ -124,7 +124,7 @@ Construir un runtime de agente que:
 - [x] Worker deployment configuration audit passed on the VPS, with no payer key in the worker.
 - [x] Fresh USDC operation raced by three API and three MCP clients: one operation, one transfer and no retained reservation.
 - [x] Pending USDT operation recovered after actual backend/worker restarts, with its original receipt and no duplicate transfer.
-- [ ] Final VPS driver comparison against the original interruption artifact.
+- [x] Final VPS driver comparison against the original interruption artifact passed: unchanged authorization/ciphertext and released reservation.
 - [ ] Real Sepolia USDC canary (operator prioritized mainnet).
 
 See docs/x402.md. Unit/fork checks do not imply mainnet readiness.
