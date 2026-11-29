@@ -128,6 +128,7 @@ See docs/x402.md. Enable only after migration, read-only preflight and real netw
 - [x] Auditor concurrente en el VPS: nueve clientes con los mismos recibos; ledger y saldos sin cambios.
 - [x] Auditor de configuración del worker preparado, con pruebas de redacción de secretos.
 - [x] Auditor del worker ejecutado en el VPS: diez comprobaciones correctas, sin clave pagadora y sin reinicios registrados.
-- [x] Operadores de primera autorización concurrente y recuperación del worker preparados, con 12 pruebas locales y claves fijas; todavía no ejecutados en mainnet.
+- [x] Operadores de primera autorización concurrente y recuperación del worker preparados, con 16 pruebas locales y claves fijas; todavía no ejecutados en mainnet.
+- [x] Chequeo previo corregido y comprobado con el recibo real cuyo resultado venció; los pagos nuevos siguen exigiendo resultado HTTP 200.
 - [ ] Completar las pruebas de operaciones nuevas simultáneas y de reinicio durante una liquidación incierta antes de abrir el servicio.
 - [ ] USDC real en Sepolia, diferido por la decisión del operador de priorizar mainnet.

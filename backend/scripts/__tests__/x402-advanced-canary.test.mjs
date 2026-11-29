@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import {
-  NETWORK, RESOURCE, PAYER, PAY_TO, profiles, newIntent, validateIntent, ensureIntent,
-  patchIntent, raceRequests, validateSettled, recoverySend, recoveredStatus,
+  NETWORK, RESOURCE, PAYER, PAY_TO, BASELINE, profiles, newIntent, validateIntent, ensureIntent,
+  patchIntent, raceRequests, validateReceipt, validateSettled, checkHistoricalReceipt, recoverySend, recoveredStatus,
 } from '../x402-advanced-canary.mjs';
 const id = '00000000-0000-4000-8000-000000000001';
 const tx = '0x' + 'ab'.repeat(32);
@@ -155,4 +155,57 @@ test('worker recovery requires the same transaction and signed ciphertext, a new
     assert.throws(() => recoveredStatus({ ...after, ...patch }, intent, settled('recovery')), /RECOVERY_PROOF_CHANGED/);
   const changed = settled('recovery'); changed.payment.txHash = '0x' + 'cd'.repeat(32);
   assert.throws(() => recoveredStatus(after, intent, changed), /SETTLEMENT_CHANGED/);
+});
+
+function expiredBaseline() {
+  const op = settled('concurrency');
+  op.operationId = BASELINE.operationId;
+  op.payment.txHash = BASELINE.txHash;
+  op.result = null;
+  op.resultExpired = true;
+  return op;
+}
+test('expired and pruned historical result authenticates both status paths using the permanent known receipt', async () => {
+  const calls = [];
+  const report = await checkHistoricalReceipt({
+    direct: async path => { calls.push({ path }); return expiredBaseline(); },
+    tool: async (name, args) => { calls.push({ name, args }); return expiredBaseline(); },
+  });
+  assert.deepEqual(calls, [
+    { path: `/api/x402/payments/${BASELINE.operationId}` },
+    { name: 'get_x402_payment_status', args: { operationId: BASELINE.operationId } },
+  ]);
+  assert.deepEqual(report, { baselineReceiptVerified: true, baselineResultExpired: true });
+});
+test('historical reference still requires the known operation/hash and every payment term on both paths', async () => {
+  const changes = [op => { op.operationId = id; }, op => { op.payment.txHash = tx; },
+    op => { op.payment.amountAtomic = '200000'; }, op => { op.payment.asset = profiles.recovery.asset; },
+    op => { op.payment.payer = PAY_TO; }, op => { op.payment.payTo = PAYER; },
+    op => { op.payment.network = 'eip155:1'; }, op => { op.state = 'unknown'; }, op => { op.paid = false; }];
+  for (const change of changes) {
+    for (const failingPath of ['api', 'mcp']) {
+      const changed = expiredBaseline(); change(changed);
+      await assert.rejects(() => checkHistoricalReceipt({
+        direct: async () => failingPath === 'api' ? changed : expiredBaseline(),
+        tool: async () => failingPath === 'mcp' ? changed : expiredBaseline(),
+      }), /SETTLEMENT_CHANGED_OR_UNAVAILABLE/);
+    }
+  }
+});
+test('accepting a historical receipt never relaxes the required result for a fresh delivery', () => {
+  const historic = expiredBaseline();
+  assert.doesNotThrow(() => validateReceipt(historic, 'concurrency', BASELINE));
+  assert.throws(() => validateSettled(historic, 'concurrency', BASELINE), /SETTLEMENT_CHANGED_OR_UNAVAILABLE/);
+  for (const patch of [{ result: null }, { resultExpired: true }, { error: 'RESOURCE_DELIVERY_FAILED' }, { result: { httpStatus: 502 } }])
+    assert.throws(() => validateSettled({ ...settled('concurrency'), ...patch }, 'concurrency'), /SETTLEMENT_CHANGED_OR_UNAVAILABLE/);
+});
+test('fresh race with unavailable result preserves its operation and cannot be marked complete', async () => {
+  const state = inMemory('concurrency');
+  await assert.rejects(() => raceRequests({ intent: state.read(), save: state.save,
+    send: async () => settled('concurrency'),
+    status: async () => ({ ...settled('concurrency'), result: null, resultExpired: true }),
+  }), /SETTLEMENT_CHANGED_OR_UNAVAILABLE/);
+  assert.equal(state.read().operationId, id);
+  assert.equal(state.read().completed, undefined);
+  assert.equal(state.read().idempotencyKey, profiles.concurrency.key);
 });

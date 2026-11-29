@@ -8,6 +8,10 @@ export const NETWORK = "eip155:42220";
 export const RESOURCE = "https://api.celopaygrid.xyz/api/x402/data";
 export const PAYER = "0xFB44350f335A823244C1C59948BcC838f81AFA34";
 export const PAY_TO = "0xc0C019DCeCE7a3a235Ab520F394A57c132F90cD6";
+export const BASELINE = Object.freeze({
+  operationId: "c75a2120-03fa-4bb2-933d-20afdeb3879c",
+  txHash: "0xf5008e8349bd5ddc5d8aea67e1cf7edd009c6b97161fd48a68428ade0132783d",
+});
 export const profiles = {
   concurrency: { token: "USDC", asset: "0xcebA9300f2b948710d2653dD7B07f33A8B32118C", amount: "100000", key: "paygrid-mainnet-20261127-first-race-USDC-v1" },
   recovery: { token: "USDT", asset: "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e", amount: "100000", key: "paygrid-mainnet-20261127-worker-recovery-USDT-v1" },
@@ -59,15 +63,27 @@ export function patchIntent(file, mode, patch) {
   atomicWrite(file, updated);
   return updated;
 }
-export function validateSettled(operation, mode, intent = {}) {
+export function validateReceipt(operation, mode, intent = {}) {
   const profile = profiles[mode], p = operation?.payment;
   if (!operation || !/^[0-9a-f-]{36}$/i.test(operation.operationId ?? "") ||
-      operation.state !== "settled" || operation.paid !== true || operation.error || operation.resultExpired ||
-      operation.result?.httpStatus !== 200 || !p || p.network !== NETWORK || p.token !== profile.token ||
+      operation.state !== "settled" || operation.paid !== true || !p || p.network !== NETWORK || p.token !== profile.token ||
       !equal(p.asset, profile.asset) || p.amountAtomic !== profile.amount || !equal(p.payer, PAYER) ||
       !equal(p.payTo, PAY_TO) || !/^0x[0-9a-f]{64}$/i.test(p.txHash ?? "") ||
       (intent.operationId && intent.operationId !== operation.operationId) ||
       (intent.txHash && intent.txHash !== p.txHash)) throw new Error("SETTLEMENT_CHANGED_OR_UNAVAILABLE");
+}
+// New deliveries still require a usable result; historical receipts do not expire.
+export function validateSettled(operation, mode, intent = {}) {
+  validateReceipt(operation, mode, intent);
+  if (operation.error || operation.resultExpired || operation.result?.httpStatus !== 200)
+    throw new Error("SETTLEMENT_CHANGED_OR_UNAVAILABLE");
+}
+export async function checkHistoricalReceipt({ direct, tool }) {
+  const api = await direct(`/api/x402/payments/${BASELINE.operationId}`);
+  validateReceipt(api, "concurrency", BASELINE);
+  const mcp = await tool("get_x402_payment_status", { operationId: BASELINE.operationId });
+  validateReceipt(mcp, "concurrency", BASELINE);
+  return { baselineReceiptVerified: true, baselineResultExpired: !!api.resultExpired };
 }
 export async function raceRequests({ intent, send, status, save }) {
   validateIntent(intent, "concurrency");
@@ -160,15 +176,14 @@ async function main() {
       const cap = await tool("get_x402_capabilities", {});
       if (!cap.ready || !cap.payerEnabled || !cap.sellerEnabled || !cap.sellerRestricted || cap.network !== NETWORK || cap.resource !== RESOURCE ||
           cap.assets.find(a => a.token === profile.token)?.priceAtomic !== profile.amount) throw new Error("CANARY_NOT_READY");
-      // Authenticate both paths using an existing, already paid operation before dispatching.
-      const baselineId = "c75a2120-03fa-4bb2-933d-20afdeb3879c";
-      validateSettled(await direct(`/api/x402/payments/${baselineId}`), mode, { operationId: baselineId });
-      validateSettled(await tool("get_x402_payment_status", { operationId: baselineId }), mode, { operationId: baselineId });
-      if (!execute) { console.log(JSON.stringify({ ok: true, mode: "check-only", test: mode, token: profile.token, maxNewPaymentAtomic: profile.amount, existingIntent: !!old })); return; }
+      // Authenticate both paths against the known receipt, even after result pruning.
+      const baseline = await checkHistoricalReceipt({ direct, tool });
+      if (!execute) { console.log(JSON.stringify({ ok: true, mode: "check-only", test: mode, token: profile.token, maxNewPaymentAtomic: profile.amount, existingIntent: !!old, ...baseline })); return; }
       const intent = ensureIntent(file, mode);
       if (intent.completed) {
-        validateSettled(await direct(`/api/x402/payments/${intent.operationId}`), mode, intent);
-        console.log(JSON.stringify({ ok: true, mode: "already-completed", test: mode, operationId: intent.operationId, txHash: intent.txHash })); return;
+        const operation = await direct(`/api/x402/payments/${intent.operationId}`);
+        validateReceipt(operation, mode, intent);
+        console.log(JSON.stringify({ ok: true, mode: "already-completed", test: mode, operationId: intent.operationId, txHash: intent.txHash, resultExpired: !!operation.resultExpired })); return;
       }
       const report = await raceRequests({ intent, save: patch => patchIntent(file, mode, patch),
         send: (kind, request, key) => kind === "api"
