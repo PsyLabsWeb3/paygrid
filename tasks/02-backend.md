@@ -143,7 +143,7 @@ See docs/x402.md. Enable only after migration, read-only preflight and real netw
 - [x] Prepare official x402 builder-code seller/buyer extensions, preserve external app attribution and reject forged app echoes.
 - [x] Keep issued authorizations unchanged and report facilitator support separately in preflight.
 - [x] Read-only chain audit: none of the eight previous x402 canaries contains an ERC-8021 marker.
-- [ ] Confirm the hackathon-registered repository for the supplied code (current repository derives a different code).
+- [x] Operator confirmed the hackathon repository: https://github.com/PsyLabsWeb3/paygrid. Retain the supplied code; the derivation discrepancy remains documented.
 - [ ] Apply assigned code to production runtime/build environments and deploy the prepared integration.
-- [ ] Verify a tagged transaction from a legitimate direct-payment flow after deployment; no new payment has been submitted for this change.
+- [ ] Verify a tagged transaction from a legitimate direct-payment flow and its program credit after deployment; no new payment has been submitted for this change.
 - [ ] Hosted x402 on-chain tags depend on facilitator support; preparation is not proof of on-chain attribution.

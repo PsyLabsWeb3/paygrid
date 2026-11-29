@@ -372,7 +372,56 @@ payment-signing or attribution credential. The code is public, not a secret.
 
 Do not overwrite an entire environment file or copy private keys into the frontend.
 Preserve the evidence volumes, encryption key and existing operations. The assigned
-code differs from the current repository-derived code, so its registered-project
-association is awaiting operator clarification. Follow [x402 attribution](x402.md#celo-hackathon-attribution)
+code differs from the current repository-derived code. The operator confirmed
+`https://github.com/PsyLabsWeb3/paygrid` as the registered repository; retain the
+supplied code and check actual program credit after a legitimate tagged payment.
+Follow [x402 attribution](x402.md#celo-hackathon-attribution)
 for the documented hosted-facilitator limitation: the prepared x402 extension does
 not yet create an on-chain attribution tag on Celo's hosted settlement service.
+
+
+From the existing VPS checkout, update only the public attribution variable in
+backend environment files. The optional x402 files are updated too so their
+Compose precedence cannot restore a previous value. Preserve all other fields.
+
+```sh
+cd /opt/paygrid &&
+git pull --ff-only origin codex/x402-production &&
+python3 - <<'CONFIG'
+from pathlib import Path
+import re
+
+code = "celo_ae5b04e775d0"
+assert Path("backend/.env").is_file(), "Missing backend/.env"
+for name in ("backend/.env", "backend/.env.x402", "backend/.env.x402.worker"):
+    path = Path(name)
+    if not path.is_file():
+        continue
+    text = path.read_text()
+    text = re.sub(r"(?m)^[ \t]*(?:export[ \t]+)?CELO_ATTRIBUTION_CODE[ \t]*=.*$", "", text)
+    path.write_text(text.rstrip("\n") + "\nCELO_ATTRIBUTION_CODE=" + code + "\n")
+print("CELO_ATTRIBUTION_CODE=" + code)
+CONFIG
+```
+
+After the configuration command succeeds, build and recreate the API/worker
+pair, retaining the named volumes:
+
+```sh
+docker compose -f docker-compose.prod.yml config --quiet &&
+docker compose -f docker-compose.prod.yml build backend &&
+docker compose -f docker-compose.prod.yml up -d --no-deps backend x402-worker &&
+docker compose -f docker-compose.prod.yml exec -T backend node dist/x402-preflight.js
+```
+
+This preflight does not submit a payment. Its `attribution.code` should be
+`celo_ae5b04e775d0`; `facilitatorAdvertised: false` matches the currently documented
+hosted-facilitator limitation and is not a failed payment. Existing separately
+running signing services retain their environment until recreated; coordinate
+any treasury-worker update with its existing operational procedure.
+
+In the frontend hosting build environment, set
+`NEXT_PUBLIC_CELO_ATTRIBUTION_CODE=celo_ae5b04e775d0` and redeploy web/MiniPay.
+Changing an example file or backend runtime variable does not update an already
+compiled frontend bundle. Verify the suffix on the next legitimate direct-payment
+transaction; previous x402 canary transactions cannot acquire new calldata.
