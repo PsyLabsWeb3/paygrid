@@ -31,10 +31,13 @@ Generar BRIFUNA_ENCRYPTION_KEY localmente, sin compartirla:
 
 Agregar el origen del frontend a CORS_ORIGINS y a los orígenes permitidos de Privy. Usar la misma aplicación Privy en ambos repositorios.
 
-    npm run db:migrate
+    npm run brifuna:schema -- --check
+    npm run brifuna:schema -- --apply
     npm run brifuna:preflight
 
 La migración 20261205000017_brifuna.sql presupone el esquema existente de Paygrid y Supabase Storage. Crea tablas accesibles solo por service_role y los buckets privados brifuna-references y brifuna-assets.
+
+`brifuna:schema` solo comprueba por defecto. `--apply` ejecuta únicamente esa migración y registra su versión dentro de la misma transacción; un fallo revierte sus cambios. Las ejecuciones posteriores la omiten si ya está registrada. No aplica otras migraciones pendientes de Paygrid. Necesita `DATABASE_URL` del backend existente.
 
 El preflight no firma ni transmite transacciones ni genera imágenes. Revisa configuración, cadena, decimales USDC, esquema, catálogo, saldo y vigencia de Self. El canario real sigue siendo necesario para probar credenciales de liquidación y entrega.
 
@@ -64,7 +67,14 @@ El contenedor final no incluye tsx ni las dependencias de desarrollo. Ejecutar l
     docker compose -f docker-compose.prod.yml exec -T backend node dist/brifuna-preflight.js
     docker compose -f docker-compose.prod.yml exec -T backend node dist/brifuna-reelmotion-check.js
 
-Para instalar primero el módulo desactivado, conservar `BRIFUNA_ENABLED=false` y recrear únicamente `backend` y `x402-worker`. Arrancar `brifuna-worker` después de completar las credenciales y la migración. No usar `down`, borrar volúmenes ni reemplazar los archivos `.env` de Paygrid. La migración se ejecuta con las dependencias de desarrollo en el host o desde el SQL Editor de Supabase; el contenedor final no incluye ese ejecutor.
+Antes de recrear servicios, comprobar y aplicar la migración usando la imagen recién construida:
+
+    docker compose -f docker-compose.prod.yml run --rm --no-deps backend node dist/brifuna-schema.js --check
+    docker compose -f docker-compose.prod.yml run --rm --no-deps backend node dist/brifuna-schema.js --apply
+
+La comprobación devuelve código 1 si todavía falta el esquema; muestra solo estados y no datos de clientes o credenciales. El contenedor incluye el ejecutor y el SQL de esta migración.
+
+Para instalar primero el módulo desactivado, conservar `BRIFUNA_ENABLED=false` y recrear únicamente `backend` y `x402-worker`. Arrancar `brifuna-worker` después de completar las credenciales y la migración. No usar `down`, borrar volúmenes ni reemplazar los archivos `.env` de Paygrid.
 
 ## Flujo y controles
 

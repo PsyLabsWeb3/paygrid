@@ -27,6 +27,7 @@
     "brifuna:worker": "node --import tsx src/brifuna-worker.ts",
     "brifuna:worker:start": "node dist/brifuna-worker.js",
     "brifuna:preflight": "node --import tsx src/brifuna-preflight.ts",
+    "brifuna:schema": "node --import tsx src/brifuna-schema.ts",
     "brifuna:reelmotion-check": "node --import tsx src/brifuna-reelmotion-check.ts",
     "brifuna:admin": "node --import tsx src/brifuna-admin.ts",
     "brifuna:identity": "node --import tsx src/brifuna-identity.ts"
@@ -48,6 +49,7 @@
     "dotenv": "^16.5.0",
     "hono": "4.13.22",
     "ipaddr.js": "2.3.0",
+    "postgres": "^3.4.5",
     "undici": "7.30.2",
     "viem": "^2.29.2",
     "zod": "^4.6.7"
@@ -58,7 +60,6 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.6.0",
     "@types/node": "^22.15.3",
-    "postgres": "^3.4.5",
     "tsx": "^4.19.4",
     "typescript": "^5.8.3"
   },

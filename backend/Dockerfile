@@ -23,6 +23,7 @@ RUN npm ci --omit=peer --omit=dev && npm cache clean --force
 
 COPY --from=build /app/dist ./dist
 COPY scripts/x402-interrupted-canary.mjs ./operator/x402-interrupted-canary.mjs
+COPY supabase/migrations/20261205000017_brifuna.sql ./supabase/migrations/20261205000017_brifuna.sql
 
 EXPOSE 3001
 
