@@ -15,6 +15,7 @@ import { treasuryRoutes } from "./routes/treasury.js";
 import { ripioRoutes } from "./routes/ripio.js";
 import { partnerLinksRoutes } from "./routes/partner-links.js";
 import { processRipioWebhook } from "./services/ripio.js";
+import { brifunaRoutes } from "./routes/brifuna.js";
 
 const defaultCorsOrigins = [
   "http://localhost:3000",
@@ -76,6 +77,10 @@ export function createApp(env: Env) {
         "X-Body-Signature",
         "X-Treasury-Admin-Key",
         "X-Treasury-Signal-Secret",
+        "X-Brifuna-Authorization",
+        "X-Self-Agent-Address",
+        "X-Self-Agent-Signature",
+        "X-Self-Agent-Timestamp",
       ],
       exposeHeaders: ["PAYMENT-REQUIRED", "PAYMENT-RESPONSE", "Retry-After"],
       allowMethods: ["GET", "POST", "OPTIONS"],
@@ -97,6 +102,7 @@ export function createApp(env: Env) {
     return c.json(await processRipioWebhook(env, rawBody, signature));
   });
   app.route("/api/x402", x402Routes(env));
+  app.route("/api/brifuna", brifunaRoutes(env));
 
   return app;
 }

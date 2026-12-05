@@ -173,8 +173,8 @@ export class CeloProtocol implements Protocol {
     return this.server.createPaymentRequiredResponse(
       accepts,
       {
-        url: this.cfg.publicApiUrl + "/api/x402/data",
-        description: "Paygrid paid API reference",
+        url: this.cfg.publicApiUrl + (this.cfg.resourcePath ?? "/api/x402/data"),
+        description: this.cfg.resourceDescription ?? "Paygrid paid API reference",
         mimeType: "application/json",
       },
       undefined,
@@ -335,7 +335,7 @@ export class CeloProtocol implements Protocol {
       const validation = this.server.validateExtensions(
         {
           x402Version: 2,
-          resource: { url: this.cfg.publicApiUrl + "/api/x402/data" },
+          resource: { url: this.cfg.publicApiUrl + (this.cfg.resourcePath ?? "/api/x402/data") },
           accepts: [requirement],
           extensions: this.extensions,
         },

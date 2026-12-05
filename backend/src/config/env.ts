@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { config as loadX402Env } from "dotenv";
 loadX402Env({path:process.env.X402_ENV_FILE??".env.x402"});
+loadX402Env({path:process.env.BRIFUNA_ENV_FILE??".env.brifuna"});
 import { z } from "zod";
 
 const optionalString = () =>
@@ -52,6 +53,20 @@ const optionalPrivateKey = () =>
   ).optional();
 
 const rawEnvSchema = z.object({
+  BRIFUNA_ENABLED: z.enum(["true", "false"]).optional(),
+  BRIFUNA_PRIVY_APP_ID: optionalString(),
+  BRIFUNA_PRIVY_APP_SECRET: optionalString(),
+  BRIFUNA_PRIVY_JWT_VERIFICATION_KEY: optionalString(),
+  BRIFUNA_PUBLIC_API_URL: optionalUrl(),
+  BRIFUNA_PAY_TO: optionalAddress(),
+  BRIFUNA_SELF_AGENT_ADDRESS: optionalAddress(),
+  BRIFUNA_SELF_AGENT_PRIVATE_KEY: optionalPrivateKey(),
+  BRIFUNA_ENCRYPTION_KEY: optionalString(),
+  BRIFUNA_X402_API_KEY: optionalString(),
+  BRIFUNA_IMAGE_MODEL: optionalString(),
+  BRIFUNA_COPY_MODEL: optionalString(),
+  REELMOTION_API_KEY: optionalString(),
+  OPENAI_API_KEY: optionalString(),
   X402_SELLER_ENABLED: z.enum(["true", "false"]).optional(),
   X402_PAYER_ENABLED: z.enum(["true", "false"]).optional(),
   X402_PAY_TO: optionalAddress(),

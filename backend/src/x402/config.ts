@@ -56,6 +56,11 @@ export type Merchant = {
   payTo: string[];
 };
 export type Config = {
+  /** Immutable seller context; omitted for the existing reference resource. */
+  resourcePath?: string;
+  resourceDescription?: string;
+  resourceMethod?: "GET" | "POST";
+  resourceBody?: unknown;
   seller: boolean;
   payer: boolean;
   chainId: number;

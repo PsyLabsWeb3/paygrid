@@ -127,6 +127,8 @@ export class SupabaseStore implements Store {
       .from("x402_operations")
       .select("*")
       .eq("network", network)
+      // Product orders have a dedicated worker and may use distinct facilitator credentials.
+      .not("request->>url", "like", "%/api/brifuna/orders/%/purchase")
       .or("state.in.(pending,unknown),and(state.eq.settled,phase.neq.complete)")
       .order("updated_at")
       .limit(50);

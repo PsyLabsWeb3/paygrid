@@ -16,6 +16,8 @@ services:
       - ./backend/.env
       - path: ./backend/.env.x402
         required: false
+      - path: ./backend/.env.brifuna
+        required: false
     environment:
       NODE_ENV: production
       PORT: 3001
@@ -96,6 +98,26 @@ services:
       X402_PAYER_ENABLED: "false"
       X402_ENV_FILE: /nonexistent-x402-env
     command: ["npm", "run", "x402:worker:start"]
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  brifuna-worker:
+    <<: *backend-image
+    profiles: [brifuna]
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+      - path: ./backend/.env.x402.worker
+        required: false
+      - path: ./backend/.env.brifuna
+        required: false
+    environment:
+      NODE_ENV: production
+      X402_SELLER_ENABLED: "false"
+      X402_PAYER_ENABLED: "false"
+      X402_ENV_FILE: /nonexistent-x402-env
+    command: ["npm", "run", "brifuna:worker:start"]
     depends_on:
       backend:
         condition: service_healthy

@@ -347,11 +347,14 @@ export class Payments {
     if (parsed.x402Version !== 2)
       throw new X402Error(402, "INVALID_PAYMENT", "Only x402 v2 is supported");
     const payload = parsed as PaymentPayload;
-    const url = this.cfg.publicApiUrl + "/api/x402/data";
+    const url = this.cfg.publicApiUrl + (this.cfg.resourcePath ?? "/api/x402/data");
     if (payload.resource?.url !== url)
       throw new X402Error(402, "INVALID_PAYMENT", "Payment resource mismatch");
     const auth = authorization(payload),
-      request: Request = { url, method: "GET" };
+      request: Request = {
+        url, method: this.cfg.resourceMethod ?? "GET",
+        ...(this.cfg.resourceBody === undefined ? {} : { body: this.cfg.resourceBody }),
+      };
     const hash = digest({ request, requirements: payload.accepted });
     const existing = await this.store.find("in:" + auth.key);
     if (existing) {
@@ -453,7 +456,7 @@ export class Payments {
       contentType: "application/json",
       body: JSON.stringify({
         ok: true,
-        resource: "/api/x402/data",
+        resource: new URL(op.request.url).pathname,
         message: "x402 payment accepted",
         payment: {
           network: op.network,
@@ -476,6 +479,7 @@ export class Payments {
   }
   async reconcile() {
     for (const entry of await this.store.recoverable(this.cfg.network)) {
+      if (new URL(entry.request.url).pathname.startsWith("/api/brifuna/orders/")) continue;
       const owner = randomUUID();
       const op = await this.store.claim(entry.id, owner);
       if (!op) continue;

@@ -84,3 +84,6 @@ x402-canary-evidence*.json
 # Python operator tools
 __pycache__/
 *.py[cod]
+
+# Brifuna credentials
+.env.brifuna

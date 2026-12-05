@@ -23,19 +23,28 @@
     "x402:setup": "node --import tsx src/x402-setup.ts",
     "x402:fork": "node --import tsx src/x402-fork-check.ts",
     "x402:canary": "node --import tsx src/x402-canary.ts",
-    "x402:db-check": "node scripts/x402-db-check.mjs"
+    "x402:db-check": "node scripts/x402-db-check.mjs",
+    "brifuna:worker": "node --import tsx src/brifuna-worker.ts",
+    "brifuna:worker:start": "node dist/brifuna-worker.js",
+    "brifuna:preflight": "node --import tsx src/brifuna-preflight.ts",
+    "brifuna:reelmotion-check": "node --import tsx src/brifuna-reelmotion-check.ts",
+    "brifuna:admin": "node --import tsx src/brifuna-admin.ts",
+    "brifuna:identity": "node --import tsx src/brifuna-identity.ts"
   },
   "dependencies": {
+    "@ai-sdk/openai": "3.0.145",
     "@celo/attribution-tags": "^0.3.0",
     "@hono/node-server": "2.1.11",
     "@mento-protocol/mento-sdk": "^3.2.8",
     "@privy-io/node": "^0.19.0",
+    "@selfxyz/agent-sdk": "0.3.1",
     "@supabase/supabase-js": "^2.49.4",
     "@x402/core": "2.32.0",
     "@x402/evm": "2.32.0",
     "@x402/extensions": "2.32.0",
     "@x402/fetch": "2.32.0",
     "@x402/hono": "2.32.0",
+    "ai": "6.0.336",
     "dotenv": "^16.5.0",
     "hono": "4.13.22",
     "ipaddr.js": "2.3.0",
@@ -44,7 +53,7 @@
     "zod": "^4.6.7"
   },
   "overrides": {
-    "ws": "^8.21.1"
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.0",
