@@ -14,12 +14,18 @@ El usuario eligió la tarjeta de Brifuna para recargar la cuenta de ReelMotion d
 
 El operador guardó la tarjeta en Agent Vault. Se identificó la regla como `Brifuna · ReelMotion`, se configuró `Require confirmation above = 0` para pedir aprobación en cada compra y se dejó en pausa. El usuario eligió US$10 de presupuesto de prueba: los topes por operación, semana y mes se guardaron en US$10 y se comprobaron recargando el panel. Son ventanas de gasto del servicio, no un límite vitalicio. No hubo compras. En el plan Free observado se pueden configurar esos tres topes; el límite diario requiere Plus y la lista de comercios permitidos requiere Enterprise. No anunciar esa lista como un control activo del despliegue actual. La aprobación por compra y los destinos autorizados siguen siendo controles necesarios antes de habilitar el agente.
 
-La clave de esta prueba se prepara con acceso a la tarjeta de Brifuna únicamente, sin logins, wallet ni permiso para crear cuentas. El dueño la crea y guarda como `SELF_AGENT_PAY_API_KEY` en `backend/.env.brifuna`; no compartirla por chat. Las URLs de la instancia alojada son `SELF_AGENT_PAY_API_URL=https://api.agentvault.io` y `SELF_AGENT_PAY_PROXY_URL=wss://proxy.agentvault.io/v1`.
+La clave de esta prueba se configuró con acceso a la tarjeta de Brifuna únicamente, sin logins, wallet ni permiso para crear cuentas. El dueño la creó y guardó como `SELF_AGENT_PAY_API_KEY` en `backend/.env.brifuna`; no compartirla por chat. Las URLs de la instancia alojada son `SELF_AGENT_PAY_API_URL=https://api.agentvault.io` y `SELF_AGENT_PAY_PROXY_URL=wss://proxy.agentvault.io/v1`.
 
     cd backend
     npm run brifuna:vault-check
 
 Este diagnóstico solo hace `GET /v1/tokens` al host oficial; no abre checkout ni muestra credenciales, tokens de tarjeta, direcciones o datos personales. Compara el catálogo visible con una tarjeta de Brifuna, cero logins y cero wallets. Esa lectura no certifica los límites ni descarta permisos futuros más amplios: revisar también el alcance de la clave en el panel. En producción puede ejecutarse con `node dist/brifuna-vault-check.js`.
+
+El 6 de diciembre se validó la clave real: una tarjeta con el nombre previsto, cero logins, cero wallets y modo de tarjeta de prueba desactivado. También se comprobó la conexión del navegador remoto con el SDK oficial:
+
+    npm run brifuna:vault-check -- --browser
+
+Esta opción abre únicamente la portada pública `https://reelmotion.ai/`, consulta el informe de sesión y la cierra. No obtiene un enlace de facturación, no hace clic, no rellena campos ni presenta pedidos. La prueba real devolvió `browserConnected`, `supplierPublicPageOpened` y `sessionClosed` verdaderos, con cero campos rellenados y cero cambios de credenciales. `checkoutVerified` sigue siendo falso. El código valida el host del proxy antes de enviar la clave y descarta el texto de errores del SDK para no exponer credenciales o URLs privadas. El SDK se instala desde la URL HTTPS oficial de Agent Vault; su integridad queda registrada en `backend/package-lock.json`.
 
 La comprobación del MCP oficial de ReelMotion confirmó la herramienta `get_billing_url`, que entrega un enlace de recarga de cinco minutos. Solo se listaron herramientas: no se creó un enlace ni se inició un checkout. Los enlaces de facturación son credenciales temporales de la cuenta y deben mantenerse fuera de logs, repositorios y catálogos públicos.
 

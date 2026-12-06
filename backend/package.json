@@ -34,6 +34,7 @@
     "brifuna:identity": "node --import tsx src/brifuna-identity.ts"
   },
   "dependencies": {
+    "@agentvault/playwright": "https://app.agentvault.io/sdk/agentvault-playwright.tgz",
     "@ai-sdk/openai": "3.0.145",
     "@celo/attribution-tags": "^0.3.0",
     "@hono/node-server": "2.1.11",
