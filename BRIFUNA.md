@@ -6,6 +6,35 @@ Implementación en codex/brifuna-mvp. El frontend se encuentra en el repositorio
 
 No se han ejecutado pagos ni generaciones reales: faltan credenciales y el despliegue. Altana queda pendiente de una prueba con wallet del cliente, concesión, pago y revocación. La alternativa implementada es USDC firmado por la wallet Privy del cliente.
 
+El operador confirmó la aplicación de `20261205000017_brifuna` en producción: tablas, función de reservas y buckets privados disponibles, con la versión registrada. Esto acredita el esquema, no una compra completa.
+
+## Recargas de ReelMotion con Agent Vault — flujo acordado
+
+El usuario eligió la tarjeta de Brifuna para recargar la cuenta de ReelMotion de Brifuna. El cliente sigue pagando su lote a Brifuna en USDC mediante Paygrid/x402. La recarga del proveedor es una operación de tesorería separada; no añade otro cobro al cliente.
+
+El operador guardó la tarjeta en Agent Vault. Se identificó la regla como `Brifuna · ReelMotion`, se configuró `Require confirmation above = 0` para pedir aprobación en cada compra y se dejó en pausa. El usuario eligió US$10 de presupuesto de prueba: los topes por operación, semana y mes se guardaron en US$10 y se comprobaron recargando el panel. Son ventanas de gasto del servicio, no un límite vitalicio. No hubo compras. En el plan Free observado se pueden configurar esos tres topes; el límite diario requiere Plus y la lista de comercios permitidos requiere Enterprise. No anunciar esa lista como un control activo del despliegue actual. La aprobación por compra y los destinos autorizados siguen siendo controles necesarios antes de habilitar el agente.
+
+La clave de esta prueba se prepara con acceso a la tarjeta de Brifuna únicamente, sin logins, wallet ni permiso para crear cuentas. El dueño la crea y guarda como `SELF_AGENT_PAY_API_KEY` en `backend/.env.brifuna`; no compartirla por chat. Las URLs de la instancia alojada son `SELF_AGENT_PAY_API_URL=https://api.agentvault.io` y `SELF_AGENT_PAY_PROXY_URL=wss://proxy.agentvault.io/v1`.
+
+    cd backend
+    npm run brifuna:vault-check
+
+Este diagnóstico solo hace `GET /v1/tokens` al host oficial; no abre checkout ni muestra credenciales, tokens de tarjeta, direcciones o datos personales. Compara el catálogo visible con una tarjeta de Brifuna, cero logins y cero wallets. Esa lectura no certifica los límites ni descarta permisos futuros más amplios: revisar también el alcance de la clave en el panel. En producción puede ejecutarse con `node dist/brifuna-vault-check.js`.
+
+La comprobación del MCP oficial de ReelMotion confirmó la herramienta `get_billing_url`, que entrega un enlace de recarga de cinco minutos. Solo se listaron herramientas: no se creó un enlace ni se inició un checkout. Los enlaces de facturación son credenciales temporales de la cuenta y deben mantenerse fuera de logs, repositorios y catálogos públicos.
+
+Para la prueba real faltan los siguientes elementos:
+
+1. ReelMotion registra su propio agente Self y comparte su ID, dirección pública y una prueba firmada que vincule ese agente con el proveedor. El agente de Paygrid no acredita a ReelMotion. La verificación del proveedor debe aceptar una prueba vigente y rechazar firmas inválidas o una vinculación alterada antes de autorizar el gasto.
+2. El dueño de Brifuna configura directamente en Agent Vault su acceso a ReelMotion, su tarjeta, los destinos de uso, el límite por recarga y el presupuesto acumulado. La primera compra requiere su aprobación. Tarjeta, CVV y contraseña no se guardan en Brifuna ni se solicitan por chat.
+3. Después de verificar al proveedor, Brifuna obtiene una cotización de recarga y un enlace nuevo, comprueba cuenta beneficiaria, créditos, moneda e importe y abre el checkout mediante Agent Vault. Un enlace temporal puede permitir el acceso al portal, pero no demuestra por sí mismo un inicio de sesión mediante Vault.
+4. Agent Vault aplica las reglas y completa el checkout. CVV, 3-D Secure, OTP y cualquier aceptación de términos que requiera al dueño se completan por el dueño en la interfaz correspondiente.
+5. Una recarga se considera entregada cuando coinciden el recibo de pago y la acreditación en la cuenta correcta de ReelMotion. Conservar un identificador de recarga propio, referencia del proveedor y estado pendiente/confirmado/incierto. Ante resultado incierto no repetir el pago: conciliar primero el checkout y la acreditación; un cambio de saldo aislado no prueba la recarga si también hubo generaciones concurrentes.
+
+La reserva de créditos antes de aceptar el pago del cliente sigue vigente. Si no hay saldo suficiente, se completa la recarga y se vuelve a cotizar; no se cobra al cliente esperando que la compra del proveedor termine bien.
+
+Este flujo está acordado, pero la automatización de recargas y la verificación del agente de ReelMotion todavía no están implementadas ni demostradas. No iniciar compras automáticas sin límites y aprobación configurados. La demo de Vault debe mostrar una operación permitida y el rechazo al alcanzar una regla. El pago con tarjeta al proveedor y la operación x402 en Celo se presentan como evidencias distintas.
+
 ## Infraestructura de producción comprobada
 
 El 5 de diciembre de 2026 se consultaron las superficies públicas, sin realizar pagos:

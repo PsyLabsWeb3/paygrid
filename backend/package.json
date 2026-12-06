@@ -29,6 +29,7 @@
     "brifuna:preflight": "node --import tsx src/brifuna-preflight.ts",
     "brifuna:schema": "node --import tsx src/brifuna-schema.ts",
     "brifuna:reelmotion-check": "node --import tsx src/brifuna-reelmotion-check.ts",
+    "brifuna:vault-check": "node --import tsx src/brifuna-vault-check.ts",
     "brifuna:admin": "node --import tsx src/brifuna-admin.ts",
     "brifuna:identity": "node --import tsx src/brifuna-identity.ts"
   },
