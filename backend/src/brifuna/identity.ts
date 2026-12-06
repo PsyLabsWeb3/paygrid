@@ -1,13 +1,17 @@
 import { SelfAgent, SelfAgentVerifier } from "@selfxyz/agent-sdk";
 import { BrifunaError, SELF_REGISTRY, type IdentityGate } from "./types.js";
 
+// Paygrid's existing identity and Brifuna's dedicated signer may share one human.
+// This policy is local to Brifuna; it does not change other Self verifiers.
+export const BRIFUNA_SELF_AGENT_LIMIT = 2;
+
 export class SelfGate implements IdentityGate {
   private verifier;
   private agent?: SelfAgent;
   constructor(key: string | undefined, rpcUrl: string) {
     this.agent = key ? new SelfAgent({ privateKey: key, registryAddress: SELF_REGISTRY, rpcUrl }) : undefined;
     this.verifier = SelfAgentVerifier.create().network("mainnet").registry(SELF_REGISTRY)
-      .rpc(rpcUrl).requireSelfProvider().cacheTtl(0).maxAge(120_000)
+      .rpc(rpcUrl).requireSelfProvider().sybilLimit(BRIFUNA_SELF_AGENT_LIMIT).cacheTtl(0).maxAge(120_000)
       .rateLimit({ perMinute: 30 }).replayProtection().build();
   }
   async sign(path: string, body: string) {

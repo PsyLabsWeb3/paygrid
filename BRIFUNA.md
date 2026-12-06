@@ -74,7 +74,15 @@ La migración 20261205000017_brifuna.sql presupone el esquema existente de Paygr
 
 `brifuna:schema` solo comprueba por defecto. `--apply` ejecuta únicamente esa migración y registra su versión dentro de la misma transacción; un fallo revierte sus cambios. Las ejecuciones posteriores la omiten si ya está registrada. No aplica otras migraciones pendientes de Paygrid. Necesita `DATABASE_URL` del backend existente.
 
-El preflight no firma ni transmite transacciones ni genera imágenes. Revisa configuración, cadena, decimales USDC, esquema, catálogo, saldo y vigencia de Self. El canario real sigue siendo necesario para probar credenciales de liquidación y entrega.
+El preflight no firma ni transmite transacciones ni genera imágenes. Revisa configuración, cadena, decimales USDC, esquema, catálogo, saldo y vigencia de Self. Firma y verifica una solicitud HTTP de diagnóstico, con una ruta y un propósito distintos de una compra, usando el mismo gateway que producción. Informa `selfAgentCount`, `selfAgentLimit` y `selfSignatureVerified`; conocer el ID o tener una prueba vigente no basta para pasar. Un fallo incluye `failedCheck` y, cuando corresponde, un código de aplicación o los nombres de campos inválidos; nunca imprime claves ni errores externos sin filtrar. El canario real sigue siendo necesario para probar credenciales de liquidación y entrega.
+
+### Firmante Self y propietario del registro
+
+La wallet de Paygrid `0x0AcF…30Ce` es propietaria del registro Self 172. El firmante registrado es `0xEf34…7316`: el helper histórico eligió el modo `linked`, que genera otra clave, y no implementó su exportación y guardado. Las claves habituales del backend y del agente no sustituyen esa clave de firma.
+
+Se puede reutilizar 172 si se recupera su clave. Si se registra un firmante propio de Brifuna, mantener intactos el registro 172, la identidad ERC-8004 de Paygrid y las variables existentes `AGENT_*`, `BACKEND_WALLET_PRIVATE_KEY` y `SELF_AGENT_*` del MCP. Configurar únicamente `BRIFUNA_SELF_AGENT_ADDRESS` y `BRIFUNA_SELF_AGENT_PRIVATE_KEY` con la dirección nueva y su clave correspondiente. Guardar la sesión de registro y la clave fuera del repositorio, con permisos 0600; el operador completa personalmente la verificación en Self.
+
+El gateway de Brifuna permite explícitamente hasta dos agentes de la misma persona. Conserva las verificaciones de firma, proveedor Self, vigencia, replay y los límites de solicitudes. Registrar un segundo agente incrementa el contador humano: servicios externos que conservan el límite predeterminado de uno pueden rechazar tanto al agente nuevo como al 172. Este ajuste de Brifuna no cambia sus políticas ni revoca identidades. Cambiar solamente la wallet o el modo de registro no evita ese contador.
 
 Se puede validar ReelMotion por separado antes de completar las otras credenciales:
 
